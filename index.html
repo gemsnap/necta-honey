@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#b98be8" />
-  <title>NECTA — wild honey, one valley at a time</title>
-  <meta name="description" content="NECTA — miel sauvage, paiement à la livraison partout au Maroc. عسل بري، الدفع عند الاستلام." />
+  <title>نيكتا — عسل بري، وادٍ في كل مرة</title>
+  <meta name="description" content="نيكتا — عسل بري مغربي، الدفع عند الاستلام والتوصيل مجاني في كل المغرب. Miel sauvage, paiement à la livraison, livraison offerte partout au Maroc. Wild honey, cash on delivery, free delivery across Morocco." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,SOFT,wght@0,9..144,100,400..700;1,9..144,100,400..700&family=Almarai:wght@400;700;800&family=Reem+Kufi:wght@400..700&display=swap" rel="stylesheet" />
@@ -593,11 +593,12 @@
                 opens WhatsApp with the whole order prefilled.
      webhook  : optional URL that receives the order as JSON.     */
   const BASE = "assets";
-  const SHOP = { whatsapp: "", webhook: "", freeShipping: true, shipping: 0 };
+  const SHOP = { whatsapp: "", webhook: "" }; // delivery is always free
+  const DEFAULT_LANG = "ar"; // Arabic is the base language of the site
 
   const SHOW_GRADES = true; // the colour-grading bar from the original page
   const HANG = 0.425;
-  const LANGS = ["en", "fr", "ar"];
+  const LANGS = [DEFAULT_LANG, "fr", "en"];
   const CURRENCY = { en: "DH", fr: "DH", ar: "د.م." };
   const SIZES = { en: ["250 g", "500 g"], fr: ["250 g", "500 g"], ar: ["250 غ", "500 غ"] };
 
@@ -835,8 +836,8 @@
   const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
   const urlLang = new URLSearchParams(location.search).get("lang");
-  let lang = LANGS.includes(urlLang) ? urlLang : (localStorage.getItem("necta.lang") || "en");
-  if (!LANGS.includes(lang)) lang = "en";
+  let lang = LANGS.includes(urlLang) ? urlLang : (localStorage.getItem("necta.lang") || DEFAULT_LANG);
+  if (!LANGS.includes(lang)) lang = DEFAULT_LANG;
 
   const t = () => UI[lang];
   const c = (h) => h.tr[lang];
@@ -1079,7 +1080,7 @@ void main() {
 
   const cartCount = () => cart.reduce((n, l) => n + l.q, 0);
   const cartSubtotal = () => cart.reduce((n, l) => n + HONEYS[l.i].prices[l.s] * l.q, 0);
-  const cartShipping = () => (cart.length && !SHOP.freeShipping ? SHOP.shipping : 0);
+  const cartShipping = () => 0; // free delivery on every order
 
   function renderBasket() {
     const s = t();
@@ -1163,7 +1164,7 @@ void main() {
         <p class="nc-line">${d.line}</p>
         <ul class="nc-tags">${d.tags.map((tag) => `<li>${tag}</li>`).join("")}</ul>
         <button type="button" class="nc-cta nc-cta--full" id="nc-open-notes">${s.notes} <i aria-hidden="true">→</i></button>
-        <p class="nc-payline"><b>${s.cod}</b> · ${SHOP.freeShipping ? s.freeShip : `${s.shipping} ${money(SHOP.shipping)}`}</p>
+        <p class="nc-payline"><b>${s.cod}</b> · ${s.freeShip}</p>
       </div>`;
     cardEl.querySelector("#nc-open-notes").addEventListener("click", () => setOpen(true));
 
@@ -1206,7 +1207,7 @@ void main() {
           ${added ? `${s.inCart} ✓` : `${s.add} · ${money(price * qty)}`}
         </button>
       </div>
-      <p class="nc-payline"><b>${s.cod}</b> · ${SHOP.freeShipping ? s.freeShip : `${s.shipping} ${money(SHOP.shipping)}`} · ${s.anywhere}</p>`;
+      <p class="nc-payline"><b>${s.cod}</b> · ${s.freeShip} · ${s.anywhere}</p>`;
 
     detailIn.querySelectorAll("[data-size]").forEach((b) => {
       b.addEventListener("click", () => { size = Number(b.dataset.size); renderDetail(); });
