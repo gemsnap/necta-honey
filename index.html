@@ -219,6 +219,39 @@
     .nc-detail dt { font-size: 10.5px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; opacity: 0.6; }
     .nc-detail dd { margin: 4px 0 0; font-size: 14px; }
     .nc-sizes { display: flex; gap: 8px; margin-top: auto; padding-top: 22px; }
+    .nc-sizes button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .nc-packs { padding-top: 14px; }
+    .nc-packs-label {
+      margin: 0 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+      text-transform: uppercase; color: color-mix(in srgb, var(--ink) 62%, transparent);
+    }
+    .nc-packs-row { display: flex; flex-wrap: wrap; gap: 7px; }
+    .nc-packs-row button {
+      padding: 9px 13px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+      border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+      background: rgba(255, 255, 255, 0.45); color: inherit; cursor: pointer;
+      transition: background-color 0.25s, border-color 0.25s;
+    }
+    .nc-packs-row button:hover, .nc-packs-row button:focus-visible { background: rgba(255, 255, 255, 0.85); border-color: color-mix(in srgb, var(--ink) 40%, transparent); }
+    .nc-builder { padding-top: 16px; }
+    .nc-builder-top { margin: 0 0 4px; display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+    .nc-builder-top span { font-size: 12px; opacity: 0.7; }
+    .nc-builder-hint { margin: 0 0 10px; font-size: 12.5px; opacity: 0.75; }
+    .nc-builder-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .nc-builder-grid button {
+      padding: 8px 12px; border-radius: 999px; font: inherit; font-size: 12.5px; font-weight: 600;
+      border: 1px solid color-mix(in srgb, var(--ink) 22%, transparent);
+      background: rgba(255, 255, 255, 0.55); color: inherit; cursor: pointer;
+    }
+    .nc-builder-grid button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .nc-builder-picks { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+    .nc-builder-picks li {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 11px; border-radius: 999px;
+      background: color-mix(in srgb, var(--ink) 10%, transparent); font-size: 12px;
+    }
+    .nc-builder-picks button { border: 0; background: none; color: inherit; font-size: 15px; line-height: 1; cursor: pointer; padding: 0 4px; }
+    .nc-builder-foot { display: grid; gap: 8px; }
+    .nc-builder-save { margin: 0; text-align: center; font-size: 12px; font-weight: 600; color: #1f7a45; }
     .nc-sizes button { flex: 1; padding: 13px 10px; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--ink) 18%, transparent); background: rgba(255, 255, 255, 0.5); color: inherit; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; transition: background-color 0.3s, border-color 0.3s, color 0.3s; }
     .nc-sizes button[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
     .nc-buy { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
@@ -713,7 +746,16 @@
   const HANG = 0.425;
   const LANGS = [DEFAULT_LANG, "fr", "en"];
   const CURRENCY = { en: "DH", fr: "DH", ar: "د.م." };
-  const SIZES = { en: ["250 g", "500 g"], fr: ["250 g", "500 g"], ar: ["250 غ", "500 غ"] };
+  const SIZES = {
+    en: ["250 g", "500 g", "1 kg"],
+    fr: ["250 g", "500 g", "1 kg"],
+    ar: ["250 غ", "500 غ", "1 كغ"],
+  };
+  /* Packs: a customer picks any mix of honeys, 250 g jars. The shop sets the
+     price of each pack; while a price is null the pack shows "on request" and
+     cannot be added to the basket, so no wrong total ever reaches an order. */
+  const PACKS = [3, 4, 5];
+  const PACK_OFF = { 3: 0.05, 4: 0.1, 5: 0.15 };
 
   /* ───────────────────────── words ───────────────────────── */
   const UI = {
@@ -757,6 +799,15 @@
       close: "Close", payOnDelivery: "Payment on delivery",
       honeysAria: "Honeys — swipe or use the arrow keys",
       sending: "Sending…",
+      onRequest: "on request",
+      packs: "Packs",
+      packOf: (n) => `pack of ${n} jars`,
+      packPick: "Tap the honeys you want",
+      packAdd: "Add the pack",
+      packBack: "Back",
+      packFull: "That is the whole pack",
+      packOff: (n) => `${n}% off`,
+      packSave: "you save",
       successOffline: "Keep this order: if we do not call you within a few minutes, send it to us on WhatsApp.",
       foot: {
         tagline: "Wild Moroccan honey from the mountains and the valleys, delivered to your door.",
@@ -811,6 +862,15 @@
       close: "Fermer", payOnDelivery: "Paiement à la réception",
       honeysAria: "Les miels — balayez ou utilisez les flèches",
       sending: "Envoi…",
+      onRequest: "sur demande",
+      packs: "Coffrets",
+      packOf: (n) => `coffret de ${n} pots`,
+      packPick: "Touchez les miels que vous voulez",
+      packAdd: "Ajouter le coffret",
+      packBack: "Retour",
+      packFull: "Le coffret est complet",
+      packOff: (n) => `-${n} %`,
+      packSave: "vous économisez",
       successOffline: "Gardez cette commande : si nous ne vous appelons pas dans les minutes qui viennent, envoyez-la nous sur WhatsApp.",
       foot: {
         tagline: "Miel sauvage du Maroc, des montagnes et des vallées, livré chez vous.",
@@ -865,6 +925,15 @@
       close: "إغلاق", payOnDelivery: "الدفع عند الاستلام",
       honeysAria: "أنواع العسل — اسحب أو استعمل الأسهم",
       sending: "كنصيفط…",
+      onRequest: "السعر على الطلب",
+      packs: "باكات",
+      packOf: (n) => `باك ${n} برطمانات`,
+      packPick: "دق على أنواع العسل اللي بغيتي",
+      packAdd: "زيد الباك للسلة",
+      packBack: "رجوع",
+      packFull: "الباك عامر",
+      packOff: (n) => `خصم ${n}%`,
+      packSave: "توفر",
       successOffline: "احتفظ بهاد الطلب: إلا ما عيّطناش عليك فهاد الدقائق، صيفطو لينا على واتساب.",
       foot: {
         tagline: "عسل بري مغربي من الجبال والوديان، كيوصل حتى لباب دارك.",
@@ -885,7 +954,7 @@
   const HONEYS = [
     /* 01 · عسل السدر (النبق) */
     { jar: "jar-01.webp", balloons: "balloons-01.webp", world: "world-01.webp",
-      prices: [199, 349], accent: "#8a5a1f", ink: "#3a2410", spark: [1.0, 0.9, 0.72],
+      prices: [199, 349, 719], accent: "#8a5a1f", ink: "#3a2410", spark: [1.0, 0.9, 0.72],
       taste: { sweet: 3, floral: 2, body: 5 },
       tr: {
         en: { word: "Sidr", name: "Sidr honey",
@@ -909,7 +978,7 @@
 
     /* 02 · عسل الدغموس (الفربيون) */
     { jar: "jar-02.webp", balloons: "balloons-02.webp", world: "world-02.webp",
-      prices: [179, 319], accent: "#cf8a00", ink: "#4a3000", spark: [1.0, 0.95, 0.7],
+      prices: [179, 319, 649], accent: "#cf8a00", ink: "#4a3000", spark: [1.0, 0.95, 0.7],
       taste: { sweet: 3, floral: 2, body: 4 },
       tr: {
         en: { word: "Daghmous", name: "Daghmous honey",
@@ -933,7 +1002,7 @@
 
     /* 03 · عسل الزعتر */
     { jar: "jar-03.webp", balloons: "balloons-03.webp", world: "world-03.webp",
-      prices: [149, 269], accent: "#4f7a2f", ink: "#22340f", spark: [0.98, 1.0, 0.75],
+      prices: [149, 269, 539], accent: "#4f7a2f", ink: "#22340f", spark: [0.98, 1.0, 0.75],
       taste: { sweet: 2, floral: 4, body: 5 },
       tr: {
         en: { word: "Thyme", name: "Thyme honey",
@@ -957,7 +1026,7 @@
 
     /* 04 · عسل زهر البرتقال (الليمون) */
     { jar: "jar-04.webp", balloons: "balloons-04.webp", world: "world-04.webp",
-      prices: [119, 209], accent: "#ef7a1a", ink: "#4a2408", spark: [1.0, 0.96, 0.78],
+      prices: [119, 209, 429], accent: "#ef7a1a", ink: "#4a2408", spark: [1.0, 0.96, 0.78],
       taste: { sweet: 5, floral: 5, body: 2 },
       tr: {
         en: { word: "Blossom", name: "Orange blossom honey",
@@ -981,7 +1050,7 @@
 
     /* 05 · عسل الأوكالبتوس (الكاليبتوس) */
     { jar: "jar-05.webp", balloons: "balloons-05.webp", world: "world-05.webp",
-      prices: [99, 179], accent: "#2f8a86", ink: "#0d3a38", spark: [0.9, 1.0, 0.95],
+      prices: [99, 179, 359], accent: "#2f8a86", ink: "#0d3a38", spark: [0.9, 1.0, 0.95],
       taste: { sweet: 3, floral: 3, body: 3 },
       tr: {
         en: { word: "Eucalyptus", name: "Eucalyptus honey",
@@ -1174,6 +1243,7 @@
   const c = (h) => h.tr[lang];
   const sizes = () => SIZES[lang];
   const money = (n) => `${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} ${CURRENCY[lang]}`;
+  const priceOf = (n) => (n == null ? t().onRequest : money(n));
 
   // WebGL pollen
   function startPollen(canvas, state, count) {
@@ -1387,6 +1457,8 @@ void main() {
   let size = 0;
   let qty = 1;
   let addedTimer = 0;
+  let packN = 0;
+  let packPicks = [];
   let hadFocus = false;
 
   const sim = {
@@ -1406,7 +1478,18 @@ void main() {
   let lastFocus = null;
 
   const cartCount = () => cart.reduce((n, l) => n + l.q, 0);
-  const cartSubtotal = () => cart.reduce((n, l) => n + HONEYS[l.i].prices[l.s] * l.q, 0);
+  const packBase = (picks) => picks.reduce((n, i) => n + HONEYS[i].prices[0], 0);
+  const packPrice = (n, picks) => Math.round((packBase(picks) * (1 - (PACK_OFF[n] || 0))) / 5) * 5;
+  const lineUnit = (l) => (l.pack ? packPrice(l.pack, l.picks) : HONEYS[l.i].prices[l.s]);
+  const lineTotal = (l) => {
+    const u = lineUnit(l);
+    return u == null ? null : u * l.q;
+  };
+  const cartSubtotal = () => cart.reduce((n, l) => {
+    const t = lineTotal(l);
+    return t == null ? n : n + t;
+  }, 0);
+  const packText = (l) => l.picks.map((k) => c(HONEYS[k]).word).join(" + ");
   const cartShipping = () => 0; // free delivery on every order
 
   function renderBasket() {
@@ -1417,9 +1500,16 @@ void main() {
   }
 
   function addToCart(i, s, q) {
-    const line = cart.find((l) => l.i === i && l.s === s);
+    if (HONEYS[i].prices[s] == null) return; // no price, no line
+    const line = cart.find((l) => !l.pack && l.i === i && l.s === s);
     if (line) line.q = Math.min(99, line.q + q);
     else cart.push({ i, s, q });
+    renderBasket();
+  }
+
+  function addPack(n, picks) {
+    if (!PACK_OFF[n] || picks.length !== n) return;
+    cart.push({ pack: n, picks: picks.slice(), q: 1 });
     renderBasket();
   }
 
@@ -1504,6 +1594,7 @@ void main() {
     const h = HONEYS[active];
     const d = c(h);
     const price = h.prices[size];
+    const priceOk = price != null;
     const rows = [[s.sweetness, h.taste.sweet], [s.floral, h.taste.floral], [s.body, h.taste.body]];
     detailIn.innerHTML = `
       <p class="nc-count"><b>${two(active + 1)}</b> / ${two(N)} · ${d.origin}</p>
@@ -1523,7 +1614,10 @@ void main() {
         <div><dt>${s.pairs}</dt><dd>${d.pairs}</dd></div>
       </dl>
       <div class="nc-sizes" role="radiogroup" aria-label="${s.jarSize}">
-        ${sizes().map((sz, i) => `<button type="button" role="radio" aria-checked="${size === i}" data-size="${i}">${sz} · ${money(h.prices[i])}</button>`).join("")}
+        ${sizes().map((sz, i) => {
+          const ok = h.prices[i] != null;
+          return `<button type="button" role="radio" aria-checked="${size === i}" data-size="${i}" ${ok ? "" : "disabled aria-disabled=\"true\""}>${sz} · ${ok ? money(h.prices[i]) : s.onRequest}</button>`;
+        }).join("")}
       </div>
       <div class="nc-buy">
         <div class="nc-qty" role="group" aria-label="${s.jars}">
@@ -1531,17 +1625,65 @@ void main() {
           <span aria-live="polite">${qty}</span>
           <button type="button" id="nc-inc" aria-label="${s.more}" ${qty >= 9 ? "disabled" : ""}>+</button>
         </div>
-        <button type="button" class="nc-cta nc-cta--full" id="nc-add" aria-live="polite">
-          ${added ? `${s.inCart} ✓` : `${s.add} · ${money(price * qty)}`}
+        <button type="button" class="nc-cta nc-cta--full" id="nc-add" aria-live="polite" ${priceOk ? "" : "disabled"}>
+          ${added ? `${s.inCart} ✓` : `${s.add} · ${priceOk ? money(price * qty) : s.onRequest}`}
         </button>
       </div>
-      <p class="nc-payline"><b>${s.cod}</b> · ${s.freeShip} · ${s.anywhere}</p>`;
+      <p class="nc-payline"><b>${s.cod}</b> · ${s.freeShip} · ${s.anywhere}</p>
+      ${packN ? `
+      <div class="nc-builder">
+        <p class="nc-builder-top"><b>${s.packOf(packN)}</b> <span>${packPicks.length} / ${packN}</span></p>
+        <p class="nc-builder-hint">${packPicks.length === packN ? s.packFull : s.packPick}</p>
+        <div class="nc-builder-grid">
+          ${HONEYS.map((hh, i) => `<button type="button" data-pack-add="${i}" ${packPicks.length >= packN ? "disabled" : ""}>${c(hh).word}</button>`).join("")}
+        </div>
+        ${packPicks.length ? `<ul class="nc-builder-picks">${packPicks.map((k, j) => `<li>${c(HONEYS[k]).word}<button type="button" data-pack-del="${j}" aria-label="${s.remove}">×</button></li>`).join("")}</ul>` : ""}
+        <div class="nc-builder-foot">
+          <button type="button" class="nc-cta nc-cta--full" id="nc-pack-ok" ${packPicks.length === packN ? "" : "disabled"}>
+            ${s.packAdd} · ${packPicks.length === packN ? money(packPrice(packN, packPicks)) : s.packPick}
+          </button>
+          ${packPicks.length === packN ? `<p class="nc-builder-save">${s.packSave} ${money(packBase(packPicks) - packPrice(packN, packPicks))} · ${s.packOff(Math.round((PACK_OFF[packN] || 0) * 100))}</p>` : ""}
+          <button type="button" class="nc-ghost" id="nc-pack-back">${s.packBack}</button>
+        </div>
+      </div>` : `
+      <div class="nc-packs">
+        <p class="nc-packs-label">${s.packs}</p>
+        <div class="nc-packs-row">
+          ${PACKS.map((n) => `<button type="button" data-pack="${n}">${s.packOf(n)} · ${s.packOff(Math.round(PACK_OFF[n] * 100))}</button>`).join("")}
+        </div>
+      </div>`}`;
 
     detailIn.querySelectorAll("[data-size]").forEach((b) => {
       b.addEventListener("click", () => { size = Number(b.dataset.size); renderDetail(); });
     });
     detailIn.querySelector("#nc-dec").addEventListener("click", () => { qty = Math.max(1, qty - 1); renderDetail(); });
     detailIn.querySelector("#nc-inc").addEventListener("click", () => { qty = Math.min(9, qty + 1); renderDetail(); });
+    detailIn.querySelectorAll("[data-pack]").forEach((b) => b.addEventListener("click", () => {
+      packN = Number(b.dataset.pack);
+      packPicks = [];
+      renderDetail();
+    }));
+    detailIn.querySelectorAll("[data-pack-add]").forEach((b) => b.addEventListener("click", () => {
+      if (packPicks.length >= packN) return;
+      packPicks.push(Number(b.dataset.packAdd));
+      renderDetail();
+    }));
+    detailIn.querySelectorAll("[data-pack-del]").forEach((b) => b.addEventListener("click", () => {
+      packPicks.splice(Number(b.dataset.packDel), 1);
+      renderDetail();
+    }));
+    const packOk = detailIn.querySelector("#nc-pack-ok");
+    if (packOk) packOk.addEventListener("click", () => {
+      addPack(packN, packPicks);
+      packN = 0;
+      packPicks = [];
+      sim.scatter = 1;
+      pollen.gust = 0.8;
+      renderBasket();
+      renderDetail();
+    });
+    const packBack = detailIn.querySelector("#nc-pack-back");
+    if (packBack) packBack.addEventListener("click", () => { packN = 0; packPicks = []; renderDetail(); });
     detailIn.querySelector("#nc-add").addEventListener("click", () => {
       addToCart(active, size, qty);
       sim.scatter = 1;
@@ -1572,14 +1714,16 @@ void main() {
     const total = sub + ship;
 
     const lines = cart.map((l, k) => {
-      const h = HONEYS[l.i];
+      const h = HONEYS[l.pack ? l.picks[0] : l.i];
       const d = c(h);
-      const p = h.prices[l.s];
+      const u = lineUnit(l);
+      const name = l.pack ? s.packOf(l.pack) : d.name;
+      const sub = l.pack ? packText(l) : sizes()[l.s];
       return `<li class="nc-line-item">
         <img src="${img(h.jar)}" alt="" />
-        <div class="nc-line-txt"><b>${d.name}</b><small>${sizes()[l.s]} · ${money(p)}</small></div>
+        <div class="nc-line-txt"><b>${name}</b><small>${sub} · ${priceOf(u)}</small></div>
         <button type="button" class="nc-line-x" data-del="${k}" aria-label="${s.remove}">×</button>
-        <span class="nc-line-price">${money(p * l.q)}</span>
+        <span class="nc-line-price">${priceOf(lineTotal(l))}</span>
         <span class="nc-step">
           <button type="button" data-dec="${k}" aria-label="${s.fewer}">−</button>
           <span>${l.q}</span>
@@ -1592,9 +1736,9 @@ void main() {
       const d = c(h);
       return `<li>
         <img src="${img(h.jar)}" alt="" />
-        <div><b>${d.name}</b><small>${sizes().map((sz, k) => `${sz} ${money(h.prices[k])}`).join(" · ")}</small></div>
+        <div><b>${d.name}</b><small>${sizes().map((sz, k) => `${sz} ${priceOf(h.prices[k])}`).join(" · ")}</small></div>
         <span class="nc-pick-btns">
-          ${sizes().map((sz, k) => `<button type="button" class="nc-pick-add" data-pick="${i}:${k}">+ ${sz}</button>`).join("")}
+          ${sizes().map((sz, k) => `<button type="button" class="nc-pick-add" data-pick="${i}:${k}" ${h.prices[k] == null ? "disabled" : ""}>+ ${sz}</button>`).join("")}
         </span>
       </li>`;
     }).join("");
@@ -1696,12 +1840,9 @@ void main() {
   }
 
   function buildOrder() {
-    const items = cart.map((l) => ({
-      name: c(HONEYS[l.i]).name,
-      size: sizes()[l.s],
-      qty: l.q,
-      price: HONEYS[l.i].prices[l.s],
-    }));
+    const items = cart.map((l) => (l.pack
+      ? { name: `${t().packOf(l.pack)} (${t().packOff(Math.round(PACK_OFF[l.pack] * 100))})`, size: packText(l), qty: l.q, price: packPrice(l.pack, l.picks) }
+      : { name: c(HONEYS[l.i]).name, size: sizes()[l.s], qty: l.q, price: HONEYS[l.i].prices[l.s] }));
     return {
       ref: "NC-" + Date.now().toString(36).slice(-5).toUpperCase(),
       at: new Date().toISOString(),
@@ -1723,7 +1864,7 @@ void main() {
     const s = t();
     return [
       `NECTA — ${s.orderLabel} ${o.ref}`,
-      ...o.items.map((it) => `• ${it.name} · ${it.size} × ${it.qty} = ${money(it.price * it.qty)}`),
+      ...o.items.map((it) => `• ${it.name} · ${it.size} × ${it.qty} = ${priceOf(it.price == null ? null : it.price * it.qty)}`),
       `${s.total}: ${money(o.total)} (${s.cod})`,
       "",
       `${s.name}: ${o.name}`,
