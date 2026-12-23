@@ -298,6 +298,7 @@
 
     /* ── the nav tools (language + basket) ── */
     .nc-tools { justify-self: end; display: inline-flex; align-items: center; gap: 8px; }
+    .nc-audio { display: none; }
     .nc-lang {
       display: inline-flex; gap: 2px; padding: 4px; border-radius: 999px;
       background: linear-gradient(140deg, rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.46));
@@ -643,6 +644,7 @@
       </div>
 
       <canvas class="nc-pollen nc-look-target" id="nc-pollen" aria-hidden="true"></canvas>
+      <audio class="nc-audio" id="nc-bees" src="assets/audio/bees.mp3" loop preload="none" playsinline></audio>
       <div class="nc-look" id="nc-look" aria-hidden="true"></div>
 
       <header class="nc-nav">
@@ -1283,6 +1285,7 @@ void main() {
   const combList = document.getElementById("nc-comb-list");
   const combLabel = document.getElementById("nc-comb-label");
   const footEl = document.getElementById("nc-foot");
+  const beesEl = document.getElementById("nc-bees");
   const typesEl = document.getElementById("honeys");
   const hivesEl = document.getElementById("hives");
   const versesEl = document.getElementById("verses");
@@ -1901,6 +1904,54 @@ void main() {
       </div>`;
   }
 
+  /* ───────────────────────── the bees ─────────────────────────
+     The ambience is asked to start as soon as the page is ready. Most
+     browsers refuse sound before a gesture, so when that call is
+     rejected it starts on the first touch, click, key or scroll and
+     keeps looping quietly from there. */
+  const SOUND_VOL = 0.16;
+  let soundStarted = false;
+  let soundArmed = false;
+
+  function fadeIn() {
+    let v = 0;
+    const step = window.setInterval(() => {
+      v = Math.min(SOUND_VOL, v + SOUND_VOL / 24);
+      try { beesEl.volume = v; } catch (e) { /* ignore */ }
+      if (v >= SOUND_VOL) window.clearInterval(step);
+    }, 60);
+  }
+
+  function armSound() {
+    if (soundArmed) return;
+    soundArmed = true;
+    const events = ["pointerdown", "touchstart", "keydown", "wheel", "scroll"];
+    const kick = () => {
+      events.forEach((ev) => window.removeEventListener(ev, kick));
+      soundArmed = false;
+      startSound();
+    };
+    events.forEach((ev) => window.addEventListener(ev, kick, { passive: true }));
+  }
+
+  function startSound() {
+    if (soundStarted) return;
+    try {
+      beesEl.volume = 0;
+      const playing = beesEl.play();
+      if (playing && playing.then) {
+        playing.then(() => { soundStarted = true; fadeIn(); })
+               .catch(() => { soundStarted = false; armSound(); });
+      } else {
+        soundStarted = true;
+        fadeIn();
+      }
+    } catch (e) {
+      soundStarted = false;
+      armSound();
+    }
+  }
+
   function renderFoot() {
     const s = t();
     const f = s.foot;
@@ -2096,6 +2147,7 @@ void main() {
   renderFoot();
   renderSections();
   warm(0);
+  startSound();
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let W = stage.clientWidth, H = stage.clientHeight, phone = W < 760;
