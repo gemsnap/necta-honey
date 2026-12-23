@@ -279,65 +279,18 @@
       .nc-petals { display: none; }
     }
 
-    /* ── color grading presets bar & live overlays ── */
-    .nc-grade-overlay {
+    /* ── the shop's one look, set here once: a warm lift over the scene ── */
+    .nc-look {
       position: absolute;
       inset: 0;
       z-index: 26;
       pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.45s var(--ease), background 0.45s var(--ease), mix-blend-mode 0.2s;
+      background: linear-gradient(180deg, rgba(16, 48, 72, 0.16), rgba(255, 168, 76, 0.12));
+      mix-blend-mode: soft-light;
+      opacity: 0.7;
     }
-    .nc-grades {
-      position: absolute;
-      z-index: 35;
-      top: 84px;
-      left: 50%;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 6px;
-      max-width: calc(100vw - 24px);
-      padding: 6px;
-      border-radius: 999px;
-      overflow-x: auto;
-      scrollbar-width: none;
-      background: linear-gradient(140deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.48) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow: 0 18px 40px -20px color-mix(in srgb, var(--ink) 55%, transparent);
-      backdrop-filter: blur(20px) saturate(1.4);
-      -webkit-backdrop-filter: blur(20px) saturate(1.4);
-      color: var(--ink);
-    }
-    .nc-grades::-webkit-scrollbar { display: none; }
-    .nc-grades button {
-      flex: 0 0 auto;
-      padding: 7px 12px;
-      border: 0;
-      border-radius: 999px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-size: 11.5px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      transition: background-color 0.25s, color 0.25s, transform 0.25s var(--ease);
-    }
-    @media (hover: hover) {
-      .nc-grades button:hover { background: rgba(255, 255, 255, 0.72); }
-    }
-    .nc-grades button[aria-pressed="true"] {
-      background: var(--ink);
-      color: #fff;
-      box-shadow: 0 6px 14px -8px var(--ink);
-    }
-    .nc-grade-target {
+    .nc-look-target {
       transition: filter 0.45s var(--ease);
-    }
-    .necta.is-open .nc-grades { opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-    @media (max-width: 759px) {
-      .nc-grades { top: 62px; padding: 5px; gap: 4px; }
-      .nc-grades button { padding: 6px 10px; font-size: 10.5px; }
     }
     /* ══════════════════════════════════════════════════════════════════
        NECTA · Maroc — language switch, cash-on-delivery sheet, RTL
@@ -668,17 +621,17 @@
   </noscript>
   <main>
     <section id="necta" class="necta" aria-roledescription="carousel" aria-label="NECTA honeys">
-      <div class="nc-worlds nc-grade-target" id="nc-worlds" aria-hidden="true"></div>
+      <div class="nc-worlds nc-look-target" id="nc-worlds" aria-hidden="true"></div>
 
-      <div class="nc-clouds nc-grade-target" aria-hidden="true">
+      <div class="nc-clouds nc-look-target" aria-hidden="true">
         <img src="assets/img/bit-05.webp" alt="" class="c1" draggable="false" />
         <img src="assets/img/bit-06.webp" alt="" class="c2" draggable="false" />
         <img src="assets/img/bit-05.webp" alt="" class="c3" draggable="false" />
       </div>
 
-      <div class="nc-word nc-grade-target" id="nc-word" aria-hidden="true"></div>
+      <div class="nc-word nc-look-target" id="nc-word" aria-hidden="true"></div>
 
-      <div class="nc-stage nc-grade-target" id="nc-stage" tabindex="0" aria-label="Honeys — swipe or use the arrow keys">
+      <div class="nc-stage nc-look-target" id="nc-stage" tabindex="0" aria-label="Honeys — swipe or use the arrow keys">
         <img class="nc-petals p1" src="assets/img/bit-04.webp" alt="" draggable="false" aria-hidden="true" />
         <img class="nc-petals p2" src="assets/img/bit-04.webp" alt="" draggable="false" aria-hidden="true" />
         <div id="nc-rigs"></div>
@@ -689,8 +642,8 @@
         </div>
       </div>
 
-      <canvas class="nc-pollen nc-grade-target" id="nc-pollen" aria-hidden="true"></canvas>
-      <div class="nc-grade-overlay" id="nc-grade-overlay" aria-hidden="true"></div>
+      <canvas class="nc-pollen nc-look-target" id="nc-pollen" aria-hidden="true"></canvas>
+      <div class="nc-look" id="nc-look" aria-hidden="true"></div>
 
       <header class="nc-nav">
         <a href="#" class="nc-brand" aria-label="NECTA home">NECTA</a>
@@ -755,7 +708,6 @@
   };
   const DEFAULT_LANG = "ar"; // Arabic is the base language of the site
 
-  const SHOW_GRADES = false; // design-time colour-grading bar — off for customers
   const HANG = 0.425;
   const LANGS = [DEFAULT_LANG, "fr", "en"];
   const CURRENCY = { en: "DH", fr: "DH", ar: "د.م." };
@@ -1338,34 +1290,16 @@ void main() {
   const detailEl = document.getElementById("nc-detail");
   const detailIn = document.getElementById("nc-detail-in");
   const closeBtn = document.getElementById("nc-close");
-  const gradesBar = { querySelectorAll: () => [] };
-  const gradeOverlay = document.getElementById("nc-grade-overlay");
   const checkoutEl = document.getElementById("nc-checkout");
   const sheetIn = document.getElementById("nc-sheet-in");
   const sheetClose = document.getElementById("nc-sheet-close");
   const backdrop = document.getElementById("nc-backdrop");
 
-  // Color grading presets (kept from the original, hidden unless SHOW_GRADES)
-  const GRADES = [
-    { id: "default", label: "Original", filter: "none", overlay: "none", blend: "normal", opacity: 0 },
-    { id: "resolve", label: "DaVinci Resolve", filter: "contrast(1.12) saturate(1.18) brightness(0.98)", overlay: "linear-gradient(180deg, rgba(16, 48, 72, 0.16), rgba(255, 168, 76, 0.12))", blend: "soft-light", opacity: 0.7 },
-    { id: "high-key-airy", label: "High-Key Airy", filter: "brightness(1.22) contrast(0.86) saturate(0.92)", overlay: "rgba(255, 252, 245, 0.28)", blend: "screen", opacity: 0.55 },
-    { id: "teal-orange", label: "Teal & Orange", filter: "contrast(1.18) saturate(1.22) hue-rotate(-6deg)", overlay: "linear-gradient(135deg, rgba(0, 128, 128, 0.36) 0%, rgba(255, 120, 36, 0.34) 100%)", blend: "color", opacity: 0.52 },
-    { id: "bleach-bypass", label: "Bleach Bypass", filter: "contrast(1.42) saturate(0.38) brightness(0.94)", overlay: "linear-gradient(180deg, rgba(210, 220, 230, 0.22), rgba(30, 35, 40, 0.28))", blend: "hard-light", opacity: 0.55 },
-    { id: "cross-processed", label: "Cross-Processed", filter: "contrast(1.16) saturate(1.25) hue-rotate(18deg) sepia(0.18)", overlay: "linear-gradient(180deg, rgba(215, 255, 95, 0.26), rgba(45, 20, 95, 0.3))", blend: "soft-light", opacity: 0.68 },
-    { id: "desaturated", label: "Desaturated", filter: "saturate(0.18) contrast(1.08) brightness(0.92)", overlay: "rgba(120, 130, 140, 0.18)", blend: "multiply", opacity: 0.45 },
-  ];
-
-  function applyGrade(id) {
-    const g = GRADES.find((x) => x.id === id) || GRADES[0];
-    gradesBar.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.grade === g.id)));
-    document.querySelectorAll(".nc-grade-target").forEach((el) => { el.style.filter = g.filter; });
-    gradeOverlay.style.background = g.overlay;
-    gradeOverlay.style.mixBlendMode = g.blend;
-    gradeOverlay.style.opacity = String(g.opacity);
-  }
-
-  applyGrade("resolve"); // one look for the whole shop: chosen once, no picker
+  // One look for the whole shop: a light contrast and saturation lift on the
+  // scene, with the warm overlay set in the CSS above.
+  document.querySelectorAll(".nc-look-target").forEach((el) => {
+    el.style.filter = "contrast(1.12) saturate(1.18) brightness(0.98)";
+  });
 
   // Build static DOM. Pictures are fetched one honey ahead of the carousel,
   // so the first screen is a third of the weight of the whole gallery.
