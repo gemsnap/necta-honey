@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://gemsnap.github.io/necta-honey/sitemap.xml
