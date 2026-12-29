@@ -503,9 +503,8 @@
     /* on a phone the sheet is long: keep the close button in reach while it scrolls */
     @media (max-width: 860px) {
       .nc-sheet { padding-top: 20px; }
-      .nc-sheet .nc-close { position: sticky; top: 0; display: block; margin-inline-start: auto; margin-bottom: -40px; z-index: 3; }
-      /* the sticky close sits over the sheet's first lines: keep the title clear of it */
-      .nc-sheet h2 { padding-inline-end: 46px; }
+      /* the sticky close used to sit on top of the sheet title: give it its own line instead */
+      .nc-sheet .nc-close { position: sticky; top: 0; display: block; margin-inline-start: auto; margin-bottom: 6px; z-index: 3; }
       .nc-co-grid { grid-template-columns: 1fr; }
       .nc-co-sub { margin-bottom: 16px; }
     }
